@@ -1,0 +1,47 @@
+# Node modules
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Logs
+logs
+*.log
+
+# Build output
+/dist/
+/out/
+/build/
+/release/
+/*.exe
+
+# Electron
+electron-packager-debug.log
+electron-builder-debug.log
+.installer/
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# VSCode
+.vscode/
+
+# Environment
+.env
+.env.*
+
+# Cache
+.cache/
+*.tsbuildinfo
+
+# Compiled files
+*.node
+
+# Optional: Ignore preload and renderer builds
+/preload.js.map
+/renderer.js.map
+
+# Optional: Webpack (if used)
+/webpack-dist/
+/webpack-cache/

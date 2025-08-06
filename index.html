@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Serial Chip Reader</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 2em;
+        }
+
+        #output {
+            flex: 1;
+            padding: 1em;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        button {
+            padding: 1em;
+        }
+
+        main {
+            display: flex;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>📡 Serial Chip ID Viewer</h1>
+    <main>
+        <div id="output">Waiting for data...</div>
+
+        <button id="clearBtn">🗑️ Clear List</button>
+
+    </main>
+
+    <script src="renderer.js"></script>
+</body>
+
+</html>
