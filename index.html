@@ -3,40 +3,133 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Serial Chip Reader</title>
+    <title>Electron + Vue</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <!-- Material Design Icons (optional but recommended) -->
+    <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.3.67/css/materialdesignicons.min.css" rel="stylesheet">
+
     <style>
-        body {
-            font-family: sans-serif;
-            padding: 2em;
+        main {
+            width: 700px;
+            margin: 20px auto;
         }
 
-        #output {
-            flex: 1;
-            padding: 1em;
-            max-height: 400px;
+        section.table {
+            max-height: 300px;
+            height: 300px;
+            width: 600px;
             overflow-y: auto;
+            padding-right: 20px;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        section.table div.row {
+            padding: 5px 15px;
+            display: flex;
+            border: 1px solid #eee;
+            justify-content: space-between;
         }
 
         button {
-            padding: 1em;
-        }
+            width: 100px;
+            margin: 10px 0;
+            padding: 10px;
+            position: relative;
+            left: 20px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+            background: #eee;
+            border: none;
+            border-radius: 3px;
 
-        main {
-            display: flex;
         }
     </style>
+
+    <script src="preload.js"></script>
+
 </head>
 
 <body>
-    <h1>📡 Serial Chip ID Viewer</h1>
-    <main>
-        <div id="output">Waiting for data...</div>
+    <div id="app">
+        <main>
+            <h1>{{title}}</h1>
+            <div style="display: flex">
+                <section class="table">
+                    <div v-for="c in chipsList" :key="c.id">
+                        <div class="row">
+                            <div> ID: {{c.id}}</div>
+                            <div> Counter: {{c.counter}}</div>
+                            <div> Siq Num {{c.number}}</div>
+                            <div>
+                                <input type="number" v-model="c.sequence" placeholder="Type sequence stip" />
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section>
+                    <button @click="clear">🧹 Clear</button>
+                    <button @click="save">🧹 Save</button>
 
-        <button id="clearBtn">🗑️ Clear List</button>
+                    <h4>{{message}}</h4>
 
-    </main>
+                </section>
+            </div>
 
-    <script src="renderer.js"></script>
+            <!-- <i class="mdi mdi-home"></i>
+            <i class="mdi mdi-account-circle"></i>
+            <i class="mdi mdi-bell"></i> -->
+
+
+        </main>
+
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        const vm = createApp({
+            data() {
+                return {
+                    title: '📡 Listening for Chip IDs...',
+                    message: '',
+                    sequence: '',
+                    chipsList: [],
+                };
+            },
+            methods: {
+                save() {
+                    this.message = 'File Saved';
+                    setTimeout(() => {
+                        this.message = ''
+                    }, 1000 * 5)
+                    window.electronAPI.saveChipList(chipsList);
+                    window.electronAPI.saveFile(chipsList);
+                },
+                clear() {
+                    this.chipsList = [];
+                    window.electronAPI.clearChipList();
+                    this.message = '🧹 Cleared!';
+                    setTimeout(() => {
+                        this.message = ''
+                    }, 1000 * 5)
+                }
+            },
+            mounted() {
+                window.electronAPI.onSerialData((chip) => {
+                    this.foundChip = this.chipsList.findIndex(c => c.id === chip.id)
+                    if (this.foundChip === -1) {
+                        this.chipsList.push(chip)
+                    } else {
+                        this.chipsList[this.foundChip].counter = chip.counter;
+                    }
+
+                });
+
+            }
+        }).mount('#app');
+    </script>
+
 </body>
 
 </html>

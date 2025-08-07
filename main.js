@@ -23,8 +23,23 @@ app.whenReady().then(() => {
     startSerial();
 
     ipcMain.on('clear-chip-list', () => {
-        clearChipList();
-        mainWindow.webContents.send('clear-all');
+        clearChipList()
+    });
+    ipcMain.on('save-chip-list', (content) => {
+        console.log('save-chip-list', content)
+        saveChipList();
+    });
+
+    ipcMain.handle('save-file', async (event, content) => {
+        const { filePath, canceled } = await dialog.showSaveDialog({
+            title: 'Save your file',
+            defaultPath: 'output.txt',
+        });
+
+        if (canceled || !filePath) return { canceled: true };
+
+        fs.writeFileSync(filePath, content, 'utf-8');
+        return { canceled: false, filePath };
     });
 
 });
@@ -75,14 +90,13 @@ function startSerial() {
                         console.log('📥 New chip ID:', chipIds[chipId]);
                         chipIdsSiqAray.push(chipId)
                         mainWindow.webContents.send('serial-data', chipIds[chipId]);
+
                     } else {
-                        chipIds[chipId].counter = chipIds[chipId].counter + 1;
                         if (chipIdsSiqAray.length > 1) {
-                            chipIds[chipId].isNextSequential = isNextSequential(chipIdsSiqAray[0], chipIdsSiqAray[1])
+                            chipIds[chipId].counter = chipIds[chipId].counter + 1;
+                            chipIds[chipId].isNextSequential = isNextSequential(chipIdsSiqAray[chipIdsSiqAray.length - 1], chipIdsSiqAray[chipIdsSiqAray.length - 2])
                         }
-                        // console.table(chipIds)
-                        console.log('📥 counter 1:', chipIds[chipId]);
-                        console.log(Object.keys(chipIds))
+                        console.log(chipIds[chipId].isNextSequential)
                         mainWindow.webContents.send('serial-data', chipIds[chipId]);
 
 
@@ -99,5 +113,37 @@ function startSerial() {
 
 function clearChipList() {
     chipIds = [];
+    chipIdsSiqAray = [];
+    numberSiq = 1;
     console.log('🗑️ chipIds array cleared.');
+    console.log('🗑️ chipIds', chipIdsSiqAray);
+    console.log('🗑️ chipIdsSiqAray', chipIdsSiqAray);
+}
+
+async function asaveChipList() {
+
+    async function saveFile() {
+        const content = "This is the file content!";
+        const result = await window.electronAPI.saveFile(content);
+        if (!result.canceled) {
+            console.log('File saved to:', result.filePath);
+        }
+    }
+
+    console.log('save file')
+    dialog.showSaveDialog(win, {
+        title: 'Save CSV File',
+        defaultPath: path.join(app.getPath('desktop'), 'data.csv'),
+        filters: [{ name: 'CSV Files', extensions: ['csv'] }],
+    }).then(result => {
+        if (!result.canceled && result.filePath) {
+            fs.writeFile(result.filePath, csvString, (err) => {
+                if (err) {
+                    console.error('Error saving file:', err);
+                } else {
+                    console.log('CSV file saved to', result.filePath);
+                }
+            });
+        }
+    });
 }
