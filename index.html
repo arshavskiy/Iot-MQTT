@@ -9,44 +9,205 @@
     <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.3.67/css/materialdesignicons.min.css" rel="stylesheet">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f3f3f3 0%, #e8e8e8 100%);
+            margin: 0;
+            padding: 12px;
+            min-height: 100vh;
+        }
+
         main {
-            width: 700px;
-            margin: 20px auto;
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            color: #323130;
+            font-weight: 600;
+            font-size: 24px;
+            text-align: center;
+        }
+
+        .container {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
         }
 
         section.table {
-            max-height: 300px;
-            height: 300px;
-            width: 600px;
+            flex: 1;
+            height: 400px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
             overflow-y: auto;
-            padding-right: 20px;
-            padding: 15px;
-            border-radius: 15px;
-            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        section.table::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        section.table::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        section.table::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        section.table::-webkit-scrollbar-thumb:hover {
+            background: #a1a1a1;
         }
 
         section.table div.row {
-            padding: 5px 15px;
+            padding: 6px 10px;
             display: flex;
-            border: 1px solid #eee;
             justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            transition: background-color 0.2s ease;
+            gap: 12px;
+        }
+
+        section.table div.row:hover {
+            background-color: rgba(0, 120, 212, 0.05);
+        }
+
+        section.table div.row:last-child {
+            border-bottom: none;
+        }
+
+        section.table div.row>div {
+            color: #323130;
+            font-size: 14px;
+            font-weight: 400;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 200px;
         }
 
         button {
-            width: 100px;
-            margin: 10px 0;
-            padding: 10px;
-            position: relative;
-            left: 20px;
-            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.3);
-            background: #eee;
+            background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+            color: white;
             border: none;
-            border-radius: 3px;
+            border-radius: 6px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 120, 212, 0.2);
+            font-family: 'Segoe UI', sans-serif;
+        }
 
+        button:hover {
+            background: linear-gradient(135deg, #106ebe 0%, #005a9e 100%);
+            box-shadow: 0 4px 8px rgba(0, 120, 212, 0.3);
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 120, 212, 0.2);
+        }
+
+        button.clear-btn {
+            background: linear-gradient(135deg, #d13438 0%, #b71c1c 100%);
+            box-shadow: 0 2px 4px rgba(209, 52, 56, 0.2);
+        }
+
+        button.clear-btn:hover {
+            background: linear-gradient(135deg, #b71c1c 0%, #a00000 100%);
+            box-shadow: 0 4px 8px rgba(209, 52, 56, 0.3);
+        }
+
+        input[type="text"] {
+            width: 80px;
+            padding: 6px 10px;
+            border: 1px solid rgba(0, 0, 0, 0.16);
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: 'Segoe UI', sans-serif;
+            background: white;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #0078d4;
+            box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.2);
+        }
+
+        input[type="text"]::placeholder {
+            color: #a19f9d;
+            font-style: italic;
+        }
+
+        .message {
+            background: rgba(0, 120, 212, 0.1);
+            border: 1px solid rgba(0, 120, 212, 0.2);
+            color: #0078d4;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+            margin-top: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .message:empty {
+            display: none;
+        }
+
+        /* ID column styling */
+        section.table div.row>div:first-child {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            color: #0078d4;
+            font-weight: 500;
+        }
+
+        /* Counter and Siq Num styling */
+        section.table div.row>div:nth-child(2),
+        section.table div.row>div:nth-child(3) {
+            font-weight: 500;
+            color: #605e5c;
+        }
+
+        /* Header-like effect for first row */
+        section.table div.row:first-child {
+            background: rgba(0, 120, 212, 0.08);
+            font-weight: 600;
+        }
+
+        section.table div.row:first-child>div {
+            color: #323130;
         }
     </style>
 
     <script src="preload.js"></script>
+
 
 </head>
 
@@ -54,29 +215,36 @@
     <div id="app">
         <main>
             <h1>{{title}}</h1>
-            <div style="display: flex">
+            <div class="container">
                 <section class="table">
+                    <div style="display: flex; font-weight: 600; padding: 5px;">
+                        <div style="width: 140px; text-align: center;">ID</div>
+                        <div style="width: 150px;">Packages </div>
+                        <div style="width: 200px;">Sequence</div>
+                        <div>Slot</div>
+
+                    </div>
+
                     <div v-for="c in chipsList" :key="c.id">
                         <div class="row">
-                            <div> ID: {{c.id}}</div>
-                            <div> Counter: {{c.counter}}</div>
-                            <div> Siq Num {{c.number}}</div>
+                            <div>{{c.id}}</div>
+                            <div>{{c.counter}}</div>
+                            <div>{{c.number}}</div>
                             <div>
-                                <input type="number" v-model="c.sequence" placeholder="Type sequence stip" />
+                                <input type="text" v-model="c.sequence" placeholder="Sequence" />
                             </div>
                         </div>
                     </div>
                 </section>
-                <section>
-                    <button @click="clear">🧹 Clear</button>
-                    <button @click="save">🧹 Save</button>
-
-                    <h4>{{message}}</h4>
-
+                <section class="controls">
+                    <button @click="save">💾 Save File</button>
+                    <button @click="clear" class="clear-btn">🗑️ Clear List</button>
+                    <div class="message">{{message}}</div>
                 </section>
             </div>
+        </main>
 
-            <!-- <i class="mdi mdi-home"></i>
+        <!-- <i class="mdi mdi-home"></i>
             <i class="mdi mdi-account-circle"></i>
             <i class="mdi mdi-bell"></i> -->
 
@@ -98,13 +266,25 @@
                 };
             },
             methods: {
-                save() {
-                    this.message = 'File Saved';
-                    setTimeout(() => {
-                        this.message = ''
-                    }, 1000 * 5)
-                    window.electronAPI.saveChipList(chipsList);
-                    window.electronAPI.saveFile(chipsList);
+                async save() {
+
+                    const chipIdsToPrint = this.chipsList.map(c => ({
+                        id: c.id,
+                        counter: c.counter,
+                        number: c.number,
+                        sequence: c.sequence || 0
+                    }));
+
+                    // Use Electron's save file dialog
+                    try {
+                        const result = await window.electronAPI.saveFile(chipIdsToPrint);
+                        if (!result.canceled) {
+                            console.log('File saved to:', result.filePath);
+                            await this.showDialog('File saved successfully', `The chip list has been saved to ${result.filePath}`);
+                        }
+                    } catch (error) {
+                        console.error('Error saving file:', error);
+                    }
                 },
                 clear() {
                     this.chipsList = [];
@@ -113,6 +293,29 @@
                     setTimeout(() => {
                         this.message = ''
                     }, 1000 * 5)
+                },
+                async showDialog(title, detail) {
+                    try {
+                        const result = await window.electronAPI.showMessage({
+                            type: 'info',
+                            title: title,
+                            message: 'File saved successfully',
+                            detail: detail,
+                            buttons: ['OK']
+                        });
+
+                        console.log('Dialog result:', result);
+                        if (result.response === 0) {
+                            this.message = 'OK was clicked!';
+                        } else {
+                            this.message = 'Cancel was clicked!';
+                        }
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    } catch (error) {
+                        console.error('Error showing dialog:', error);
+                    }
                 }
             },
             mounted() {

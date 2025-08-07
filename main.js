@@ -1,11 +1,12 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
 
 let mainWindow;
 
 function createWindow() {
     mainWindow = new BrowserWindow({
-        width: 800,
+        width: 900,
         height: 600,
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
@@ -25,12 +26,12 @@ app.whenReady().then(() => {
     ipcMain.on('clear-chip-list', () => {
         clearChipList()
     });
-    ipcMain.on('save-chip-list', (content) => {
+    ipcMain.on('save-chip-list', (event, content) => {
         console.log('save-chip-list', content)
-        saveChipList();
+        // You can process the chipsList data here if needed
     });
 
-    ipcMain.handle('save-file', async (event, content) => {
+    ipcMain.handle('save-file', async (event, data) => {
         const { filePath, canceled } = await dialog.showSaveDialog({
             title: 'Save your file',
             defaultPath: 'output.txt',
@@ -38,8 +39,21 @@ app.whenReady().then(() => {
 
         if (canceled || !filePath) return { canceled: true };
 
-        fs.writeFileSync(filePath, content, 'utf-8');
+        debugger
+        fs.writeFileSync(filePath, JSON.stringify(data), 'utf-8');
         return { canceled: false, filePath };
+    });
+
+    ipcMain.handle('show-message', async (event, options) => {
+        const result = await dialog.showMessageBox(mainWindow, {
+            type: options.type || 'info',
+            title: options.title || 'Message',
+            message: options.message || '',
+            detail: options.detail || '',
+            buttons: options.buttons || ['OK'],
+            defaultId: 0
+        });
+        return result;
     });
 
 });
@@ -112,11 +126,11 @@ function startSerial() {
 }
 
 function clearChipList() {
-    chipIds = [];
+    chipIds = {};
     chipIdsSiqAray = [];
     numberSiq = 1;
-    console.log('🗑️ chipIds array cleared.');
-    console.log('🗑️ chipIds', chipIdsSiqAray);
+    console.log('🗑️ chipIds object cleared.');
+    console.log('🗑️ chipIds', chipIds);
     console.log('🗑️ chipIdsSiqAray', chipIdsSiqAray);
 }
 
