@@ -6,8 +6,8 @@ let mainWindow;
 
 function createWindow() {
     mainWindow = new BrowserWindow({
-        width: 900,
-        height: 600,
+        width: 1000,
+        height: 700,
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
@@ -33,14 +33,24 @@ app.whenReady().then(() => {
 
     ipcMain.handle('save-file', async (event, data) => {
         const { filePath, canceled } = await dialog.showSaveDialog({
-            title: 'Save your file',
-            defaultPath: 'output.txt',
+            title: 'Save Chip List',
+            defaultPath: 'chipsList.csv',
+            filters: [
+                { name: 'CSV Files', extensions: ['csv'] },
+                { name: 'All Files', extensions: ['*'] }
+            ]
         });
 
         if (canceled || !filePath) return { canceled: true };
 
-        debugger
-        fs.writeFileSync(filePath, JSON.stringify(data), 'utf-8');
+        // Convert data to CSV format
+        const csvHeader = 'ID,Counter,Sequence Number,User Sequence\n';
+        const csvRows = data.map(chip =>
+            `${chip.id},${chip.counter},${chip.number},${chip.sequence || 0}`
+        ).join('\n');
+        const csvContent = csvHeader + csvRows;
+
+        fs.writeFileSync(filePath, csvContent, 'utf-8');
         return { canceled: false, filePath };
     });
 
