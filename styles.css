@@ -347,7 +347,7 @@ input[type="number"]:focus {
 /* ID column styling */
 section.table div.row>div:first-child {
     font-family: 'Consolas', 'Courier New', monospace;
-    font-size: 10px;
+    font-size: 11px;
     color: #0078d4;
     font-weight: 500;
 }
