@@ -11,11 +11,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
     saveFile: (content) => ipcRenderer.invoke('save-file', content),
     showMessage: (options) => ipcRenderer.invoke('show-message', options),
     sendSerialCommand: (command) => ipcRenderer.invoke('send-serial-command', command),
+    testSerialCommand: (command) => ipcRenderer.invoke('test-serial-command', command),
     configureGateway: (config) => ipcRenderer.invoke('configure-gateway', config),
+    setEnergyPattern: (energyPattern) => ipcRenderer.invoke('set-energy-pattern', energyPattern),
     gatewayControl: (action) => ipcRenderer.invoke('gateway-control', action),
     resetGateway: () => ipcRenderer.invoke('reset-gateway'),
     getGatewayStatus: () => ipcRenderer.invoke('get-gateway-status'),
-    connectSerial: () => ipcRenderer.invoke('connect-serial'),
+    connectSerial: (serial) => ipcRenderer.invoke('connect-serial', serial),
+    disconnectSerial: () => ipcRenderer.invoke('disconnect-serial'),
+    publishSettingsMqtt: (settings) => ipcRenderer.invoke('publish-settings-mqtt', settings),
 
     // MQTT functions
     mqttConnect: (config) => ipcRenderer.invoke('mqtt-connect', config),

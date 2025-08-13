@@ -1,0 +1,372 @@
+/* Windows Font Stack and Global Styles */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', 'Tahoma', 'Geneva', 'Verdana', sans-serif;
+    background: linear-gradient(135deg, #f3f3f3 0%, #e8e8e8 100%);
+    margin: 0;
+    padding: 6px;
+    min-height: 100vh;
+}
+
+main {
+    margin: 0 auto;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(20px);
+    border-radius: 8px;
+    padding: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+h1 {
+    color: #323130;
+    font-weight: 600;
+    font-size: 18px;
+    text-align: center;
+    margin: 8px 0;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+.container {
+    display: flex;
+    gap: 8px;
+    align-items: space-between;
+}
+
+/* Table Section */
+section.table {
+    height: calc(100vh - 220px);
+    width: 100%;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 6px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+section.table::-webkit-scrollbar {
+    width: 8px;
+}
+
+section.table::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+section.table::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+section.table::-webkit-scrollbar-thumb:hover {
+    background: #a1a1a1;
+}
+
+section.table div.row {
+    padding: 3px 6px;
+    width: 450px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    transition: background-color 0.2s ease;
+    gap: 6px;
+}
+
+section.table div.row:hover {
+    background-color: rgba(0, 120, 212, 0.05);
+}
+
+section.table div.row:last-child {
+    border-bottom: none;
+}
+
+section.table div.row>div {
+    color: #323130;
+    font-size: 12px;
+    font-weight: 400;
+    min-width: 0;
+    flex: 1;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+/* Controls Section */
+.controls {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 220px;
+}
+
+.config-section {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 6px;
+    padding: 6px;
+    margin-bottom: 6px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+.config-section h3 {
+    margin: 0 0 4px 0;
+    color: #323130;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+.config-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 3px;
+}
+
+.config-row:last-child {
+    margin-bottom: 0;
+}
+
+.config-label {
+    font-size: 11px;
+    color: #605e5c;
+    min-width: 70px;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+.config-input {
+    padding: 2px 4px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 2px;
+    font-size: 11px;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+.config-select {
+    width: 70px;
+    padding: 2px 3px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 2px;
+    font-size: 11px;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+    background: white;
+}
+
+/* Status Indicators */
+.status-indicator {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 4px;
+}
+
+.status-running {
+    background-color: #107c10;
+}
+
+.status-stopped {
+    background-color: #d13438;
+}
+
+.status-disconnected {
+    background-color: #a19f9d;
+}
+
+/* Command Section */
+.command-section {
+    margin-top: 4px;
+}
+
+.command-input {
+    width: 100%;
+    padding: 3px 6px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 2px;
+    font-size: 10px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    margin-bottom: 3px;
+}
+
+/* MQTT Styles */
+.mqtt-input {
+    width: 100%;
+    padding: 2px 4px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 2px;
+    font-size: 10px;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+    margin-bottom: 3px;
+}
+
+.mqtt-status {
+    font-size: 10px;
+    padding: 2px 4px;
+    border-radius: 2px;
+    margin-bottom: 3px;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+.mqtt-connected {
+    background-color: rgba(16, 124, 16, 0.1);
+    color: #107c10;
+    border: 1px solid rgba(16, 124, 16, 0.2);
+}
+
+.mqtt-disconnected {
+    background-color: rgba(209, 52, 56, 0.1);
+    color: #d13438;
+    border: 1px solid rgba(209, 52, 56, 0.2);
+}
+
+/* Connect Section */
+.connect-section {
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    margin-top: 6px;
+    padding-top: 6px;
+}
+
+/* Button Styles */
+button {
+    background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+    color: white;
+    border: none;
+    border-radius: 3px;
+    padding: 4px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 2px rgba(0, 120, 212, 0.2);
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+    margin: 1px;
+}
+
+button:hover {
+    background: linear-gradient(135deg, #106ebe 0%, #005a9e 100%);
+    box-shadow: 0 2px 4px rgba(0, 120, 212, 0.3);
+    transform: translateY(-0.5px);
+}
+
+button:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(0, 120, 212, 0.2);
+}
+
+button.clear-btn {
+    background: linear-gradient(135deg, #d13438 0%, #b71c1c 100%);
+    box-shadow: 0 2px 4px rgba(209, 52, 56, 0.2);
+}
+
+button.clear-btn:hover {
+    background: linear-gradient(135deg, #b71c1c 0%, #a00000 100%);
+    box-shadow: 0 4px 8px rgba(209, 52, 56, 0.3);
+}
+
+/* Input Styles */
+input[type="text"] {
+    padding: 1px 4px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 2px;
+    font-size: 11px;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+    background: white;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input[type="text"]:focus {
+    outline: none;
+    border-color: #0078d4;
+    box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.2);
+}
+
+input[type="text"]::placeholder {
+    color: #a19f9d;
+    font-style: italic;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+input[type="number"] {
+    padding: 1px 4px;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 2px;
+    font-size: 11px;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+    background: white;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input[type="number"]:focus {
+    outline: none;
+    border-color: #0078d4;
+    box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.2);
+}
+
+/* Message Styles */
+.message {
+    background: rgba(0, 120, 212, 0.1);
+    border: 1px solid rgba(0, 120, 212, 0.2);
+    color: #0078d4;
+    padding: 4px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    margin-top: 6px;
+    transition: all 0.3s ease;
+    max-height: 80px;
+    overflow-y: auto;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+.message-item {
+    margin-bottom: 2px;
+    padding: 1px 0;
+    border-bottom: 1px solid rgba(0, 120, 212, 0.1);
+}
+
+.message-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.message-timestamp {
+    font-size: 9px;
+    color: #605e5c;
+    margin-right: 4px;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+.message code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10px;
+}
+
+/* ID column styling */
+section.table div.row>div:first-child {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 10px;
+    color: #0078d4;
+    font-weight: 500;
+}
+
+/* Counter and Siq Num styling */
+section.table div.row>div:nth-child(2),
+section.table div.row>div:nth-child(3) {
+    font-weight: 500;
+    color: #605e5c;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}
+
+/* Header-like effect for first row */
+section.table div.row:first-child {
+    background: rgba(0, 120, 212, 0.08);
+    font-weight: 600;
+}
+
+section.table div.row:first-child>div {
+    color: #323130;
+    font-family: 'Segoe UI', 'Microsoft Sans Serif', sans-serif;
+}

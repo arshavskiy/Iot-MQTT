@@ -12,8 +12,8 @@ let mainWindow;
 
 function createWindow() {
     mainWindow = new BrowserWindow({
-        width: 1200,
-        height: 1000,
+        width: 800,
+        height: 800,
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,
@@ -94,6 +94,33 @@ app.whenReady().then(() => {
         }
     });
 
+    // Test serial port with custom command
+    ipcMain.handle('test-serial-command', async (event, command) => {
+        if (!serialPort || !serialPort.isOpen) {
+            return { success: false, error: 'Serial port not available' };
+        }
+
+        try {
+            console.log('🧪 Testing serial command:', command);
+            await new Promise((resolve, reject) => {
+                serialPort.write(command + '\n', (err) => {
+                    if (err) {
+                        console.error('❌ Test command failed:', err);
+                        reject(err);
+                    } else {
+                        console.log('✅ Test command sent successfully');
+                        resolve();
+                    }
+                });
+            });
+
+            return { success: true, command: command };
+        } catch (error) {
+            console.error('❌ Error sending test command:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
     // Handle gateway configuration
     ipcMain.handle('configure-gateway', async (event, config) => {
         if (!serialPort || !serialPort.isOpen) {
@@ -109,18 +136,52 @@ app.whenReady().then(() => {
                 `!set_output_power ${config.outputPower}`
             ];
 
+            // Send commands to COM4 (serial port)
+            console.log('📤 Sending configuration commands to COM4:');
             for (const cmd of commands) {
+                console.log('   >', cmd);
                 await new Promise((resolve, reject) => {
                     serialPort.write(cmd + '\n', (err) => {
-                        if (err) reject(err);
-                        else resolve();
+                        if (err) {
+                            console.error('   ❌ Failed to send:', cmd, err);
+                            reject(err);
+                        } else {
+                            console.log('   ✅ Sent successfully:', cmd);
+                            resolve();
+                        }
                     });
                 });
                 await new Promise(resolve => setTimeout(resolve, 100)); // Small delay between commands
             }
 
             gatewayConfig = { ...config };
-            console.log('📋 Gateway configured:', gatewayConfig);
+            console.log('📋 Gateway configured via COM4:', gatewayConfig);
+
+            // Also publish gateway configuration to MQTT
+            if (mqttClient && mqttClient.connected) {
+                const configMessage = {
+                    timestamp: new Date().toISOString(),
+                    type: 'gateway_configuration',
+                    gateway: {
+                        clientId: mqttConfig.clientId,
+                        port: 'COM4'
+                    },
+                    configuration: {
+                        energyPattern: config.energyPattern,
+                        timingProfileOn: config.timingProfileOn,
+                        timingProfilePeriod: config.timingProfilePeriod,
+                        receivedChannel: config.receivedChannel,
+                        rssiThreshold: config.rssiThreshold,
+                        outputPower: config.outputPower,
+                        symbol: config.symbol || '1Mhz'
+                    },
+                    commands: commands
+                };
+
+                mqttClient.publish(mqttConfig.topic + '/config', JSON.stringify(configMessage));
+                console.log('📤 MQTT Published gateway config to:', mqttConfig.topic + '/config');
+            }
+
             return { success: true, config: gatewayConfig };
         } catch (error) {
             console.error('❌ Error configuring gateway:', error);
@@ -144,7 +205,26 @@ app.whenReady().then(() => {
             });
 
             isGatewayRunning = action === 'start';
-            console.log(`🎮 Gateway ${action}ed`);
+            console.log(`🎮 Gateway ${action}ed via COM4`);
+
+            // Also publish gateway control to MQTT
+            if (mqttClient && mqttClient.connected) {
+                const controlMessage = {
+                    timestamp: new Date().toISOString(),
+                    type: 'gateway_control',
+                    gateway: {
+                        clientId: mqttConfig.clientId,
+                        port: 'COM4'
+                    },
+                    action: action,
+                    running: isGatewayRunning,
+                    command: command
+                };
+
+                mqttClient.publish(mqttConfig.topic + '/control', JSON.stringify(controlMessage));
+                console.log(`📤 MQTT Published gateway control (${action}) to:`, mqttConfig.topic + '/control');
+            }
+
             return { success: true, action: action, running: isGatewayRunning };
         } catch (error) {
             console.error('❌ Error controlling gateway:', error);
@@ -175,6 +255,80 @@ app.whenReady().then(() => {
         }
     });
 
+    // Send individual Energy Pattern command
+    ipcMain.handle('set-energy-pattern', async (event, energyPattern) => {
+        if (!serialPort || !serialPort.isOpen) {
+            return { success: false, error: 'Serial port not available' };
+        }
+
+        try {
+            const command = `!set_energizing_pattern ${energyPattern}`;
+
+            await new Promise((resolve, reject) => {
+                serialPort.write(command + '\n', (err) => {
+                    if (err) reject(err);
+                    else resolve();
+                });
+            });
+
+            // Update the stored config
+            gatewayConfig.energyPattern = energyPattern;
+
+            console.log('📋 Energy Pattern changed to:', energyPattern);
+            console.log('📤 Command sent to COM4:', command);
+
+            // Also publish to MQTT if connected
+            if (mqttClient && mqttClient.connected) {
+                const patternMessage = {
+                    timestamp: new Date().toISOString(),
+                    type: 'energy_pattern_change',
+                    gateway: {
+                        clientId: mqttConfig.clientId,
+                        port: 'COM4'
+                    },
+                    energyPattern: energyPattern,
+                    command: command
+                };
+
+                mqttClient.publish(mqttConfig.topic + '/energy-pattern', JSON.stringify(patternMessage));
+                console.log('📤 MQTT Published energy pattern change to:', mqttConfig.topic + '/energy-pattern');
+            }
+
+            return { success: true, energyPattern: energyPattern, command: command };
+        } catch (error) {
+            console.error('❌ Error setting energy pattern:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
+    // Send settings via MQTT only (without COM4)
+    ipcMain.handle('publish-settings-mqtt', async (event, settings) => {
+        try {
+            if (!mqttClient || !mqttClient.connected) {
+                return { success: false, error: 'MQTT not connected' };
+            }
+
+            const settingsMessage = {
+                timestamp: new Date().toISOString(),
+                type: 'mqtt_only_settings',
+                gateway: {
+                    clientId: mqttConfig.clientId,
+                    source: 'ui_direct'
+                },
+                settings: settings
+            };
+
+            mqttClient.publish(mqttConfig.topic + '/settings', JSON.stringify(settingsMessage));
+            console.log('📤 MQTT Published settings to:', mqttConfig.topic + '/settings');
+            console.log('📋 Settings:', settings);
+
+            return { success: true, settings: settings };
+        } catch (error) {
+            console.error('❌ Error publishing settings to MQTT:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
     // Get gateway status
     ipcMain.handle('get-gateway-status', async (event) => {
         return {
@@ -186,10 +340,6 @@ app.whenReady().then(() => {
 
     // MQTT connection handlers
     ipcMain.handle('mqtt-connect', async (event, config) => {
-
-
-
-
         try {
             if (mqttClient && mqttClient.connected) {
                 mqttClient.end();
@@ -363,13 +513,13 @@ app.whenReady().then(() => {
     });
 
     // Manual serial connection
-    ipcMain.handle('connect-serial', async (event) => {
+    ipcMain.handle('connect-serial', async (event, port) => {
         try {
             if (serialPort && serialPort.isOpen) {
                 return { success: true, message: 'Already connected' };
             }
 
-            startSerial();
+            startSerial(port);
 
             // Wait a bit and check if connection was successful
             await new Promise(resolve => setTimeout(resolve, 1000));
@@ -381,6 +531,33 @@ app.whenReady().then(() => {
             }
         } catch (error) {
             console.error('❌ Error connecting serial:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
+    // Manual serial disconnection
+    ipcMain.handle('disconnect-serial', async (event) => {
+        try {
+            if (!serialPort || !serialPort.isOpen) {
+                return { success: true, message: 'Already disconnected' };
+            }
+
+            await new Promise((resolve, reject) => {
+                serialPort.close((err) => {
+                    if (err) {
+                        console.error('❌ Error closing serial port:', err);
+                        reject(err);
+                    } else {
+                        console.log('✅ Serial port disconnected');
+                        serialPort = null;
+                        resolve();
+                    }
+                });
+            });
+
+            return { success: true, message: 'Serial port disconnected' };
+        } catch (error) {
+            console.error('❌ Error disconnecting serial:', error);
             return { success: false, error: error.message };
         }
     });
@@ -458,9 +635,18 @@ function isNextSequential(prevId, nextId) {
     return next === prev + 1;
 }
 
-function startSerial() {
+function startSerial(portPath = null) {
     const BAUD_RATE = 921600;
 
+    // If a specific port is provided, use it directly
+    if (portPath) {
+        console.log('🔌 Connecting to specified port:', portPath);
+        const port = new SerialPort({ path: portPath, baudRate: BAUD_RATE });
+        setupSerialPort(port, portPath);
+        return;
+    }
+
+    // Otherwise, auto-detect Silicon Labs device
     SerialPort.list().then(ports => {
         const portInfo = ports.find(p => p.manufacturer?.includes('Silicon'));
         if (!portInfo) {
@@ -470,102 +656,94 @@ function startSerial() {
         console.log('✅ Silicon Labs serial device found:', portInfo.path);
 
         const port = new SerialPort({ path: portInfo.path, baudRate: BAUD_RATE });
-        serialPort = port; // Store reference for sending commands
-        console.log('✅ Serial port opened:', portInfo.path);
-        let buffer = Buffer.alloc(0);
+        setupSerialPort(port, portInfo.path);
+    });
+}
 
-        port.on('data', chunk => {
-            buffer = Buffer.concat([buffer, chunk]);
-            let newlineIndex;
+function setupSerialPort(port, portPath) {
+    serialPort = port; // Store reference for sending commands
+    console.log('✅ Serial port opened:', portPath);
+    let buffer = Buffer.alloc(0);
 
-            while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
-                const line = buffer.subarray(0, newlineIndex).toString('utf8').trim();
-                buffer = buffer.subarray(newlineIndex + 1);
+    port.on('data', chunk => {
+        buffer = Buffer.concat([buffer, chunk]);
+        let newlineIndex;
 
-                if (mqttClient && mqttClient.connected) {
+        while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
+            const line = buffer.subarray(0, newlineIndex).toString('utf8').trim();
+            buffer = buffer.subarray(newlineIndex + 1);
 
-                    console.log(line);
-                    const mqttMessage = {
-                        timestamp: new Date().toISOString(),
-                        // chipId: chipIds[chipId].id,
-                        // counter: chipIds[chipId].counter,
-                        // sequenceNumber: chipIds[chipId].number,
-                        // data: buffer,
-                        // type: 'new_chip',
-                        gateway: {
-                            clientId: mqttConfig.clientId,
-                            port: 'COM4'
-                        },
-                        rawData: line // Include original data line
-                    };
-                    mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
-                    // console.log('📤 MQTT Published new chip:', chipIds[chipId].id, 'to topic:', mqttConfig.topic);
-                }
-
-
-                // const match = line.match(/process_packet\("([A-Fa-f0-9]+)/);
-                // if (match) {
-                //     const chipId = match[1].slice(0, 12);
-                //     if (!chipIds[chipId]) {
-                //         chipIds[chipId] = { 'id': chipId, counter: 1, number: numberSiq++ }
-                //         console.log('📥 New chip ID:', chipIds[chipId]);
-                //         chipIdsSiqAray.push(chipId)
-                //         mainWindow.webContents.send('serial-data', chipIds[chipId]);
-
-                //         // Publish to MQTT if connected
-                //         if (mqttClient && mqttClient.connected) {
-                //             const mqttMessage = {
-                //                 timestamp: new Date().toISOString(),
-                //                 chipId: chipIds[chipId].id,
-                //                 counter: chipIds[chipId].counter,
-                //                 sequenceNumber: chipIds[chipId].number,
-                //                 type: 'new_chip',
-                //                 gateway: {
-                //                     clientId: mqttConfig.clientId,
-                //                     port: 'COM4'
-                //                 },
-                //                 rawData: line // Include original data line
-                //             };
-                //             mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
-                //             // console.log('📤 MQTT Published new chip:', chipIds[chipId].id, 'to topic:', mqttConfig.topic);
-                //         }
-
-                //     } else {
-                //         chipIds[chipId].counter = chipIds[chipId].counter + 1;
-                //         chipIds[chipId].isNextSequential = isNextSequential(chipIdsSiqAray[chipIdsSiqAray.length - 1], chipIdsSiqAray[chipIdsSiqAray.length - 2])
-                //         console.log(chipIds[chipId].isNextSequential)
-                //         mainWindow.webContents.send('serial-data', chipIds[chipId]);
-
-                //         // Publish to MQTT if connected
-                //         if (mqttClient && mqttClient.connected) {
-                //             const mqttMessage = {
-                //                 timestamp: new Date().toISOString(),
-                //                 chipId: chipIds[chipId].id,
-                //                 counter: chipIds[chipId].counter,
-                //                 sequenceNumber: chipIds[chipId].number,
-                //                 isSequential: chipIds[chipId].isNextSequential,
-                //                 type: 'chip_update',
-                //                 gateway: {
-                //                     clientId: mqttConfig.clientId,
-                //                     port: 'COM4'
-                //                 },
-                //                 rawData: line // Include original data line
-                //             };
-
-                //             if (mqttClient.connected) {
-                //                 // console.log('📤 MQTT Published chip update:', chipIds[chipId].id, 'count:', chipIds[chipId].counter, 'to topic:', mqttConfig.topic);
-                //                 mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
-                //             }
-                //         }
-
-                // }
-                // }
+            if (mqttClient && mqttClient.connected) {
+                console.log(line);
+                const mqttMessage = {
+                    timestamp: new Date().toISOString(),
+                    gateway: {
+                        clientId: mqttConfig.clientId,
+                        port: portPath
+                    },
+                    rawData: line // Include original data line
+                };
+                mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
             }
-        });
 
-        port.on('error', err => {
-            console.error('Serial Error:', err.message);
-        });
+            const match = line.match(/process_packet\("([A-Fa-f0-9]+)/);
+            if (match) {
+                const chipId = match[1].slice(0, 12);
+                if (!chipIds[chipId]) {
+                    chipIds[chipId] = { 'id': chipId, counter: 1, number: numberSiq++ }
+                    console.log('📥 New chip ID:', chipIds[chipId]);
+                    chipIdsSiqAray.push(chipId)
+                    mainWindow.webContents.send('serial-data', chipIds[chipId]);
+
+                    // Publish to MQTT if connected
+                    if (mqttClient && mqttClient.connected) {
+                        const mqttMessage = {
+                            timestamp: new Date().toISOString(),
+                            chipId: chipIds[chipId].id,
+                            counter: chipIds[chipId].counter,
+                            sequenceNumber: chipIds[chipId].number,
+                            type: 'new_chip',
+                            gateway: {
+                                clientId: mqttConfig.clientId,
+                                port: portPath
+                            },
+                            rawData: line // Include original data line
+                        };
+                        mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
+                    }
+
+                } else {
+                    chipIds[chipId].counter = chipIds[chipId].counter + 1;
+                    chipIds[chipId].isNextSequential = isNextSequential(chipIdsSiqAray[chipIdsSiqAray.length - 1], chipIdsSiqAray[chipIdsSiqAray.length - 2])
+                    mainWindow.webContents.send('serial-data', chipIds[chipId]);
+
+                    // Publish to MQTT if connected
+                    if (mqttClient && mqttClient.connected) {
+                        const mqttMessage = {
+                            timestamp: new Date().toISOString(),
+                            chipId: chipIds[chipId].id,
+                            counter: chipIds[chipId].counter,
+                            sequenceNumber: chipIds[chipId].number,
+                            isSequential: chipIds[chipId].isNextSequential,
+                            type: 'chip_update',
+                            gateway: {
+                                clientId: mqttConfig.clientId,
+                                port: portPath
+                            },
+                            rawData: line // Include original data line
+                        };
+
+                        if (mqttClient.connected) {
+                            mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    port.on('error', err => {
+        console.error('Serial Error:', err.message);
     });
 }
 
