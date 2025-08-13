@@ -389,19 +389,17 @@
                         <div class="mqtt-status" :class="mqttStatus.connected ? 'mqtt-connected' : 'mqtt-disconnected'">
                             {{mqttStatus.connected ? '🟢 Connected to ' + mqttStatus.broker : '🔴 Disconnected'}}
                         </div>
-                        <!-- <div>
-                            <input type="text" v-model="mqttConfig.broker" class="mqtt-input"
-                                placeholder="mqtt://localhost:1883">
-                            <input type="text" v-model="mqttConfig.username" class="mqtt-input"
-                                placeholder="Username (optional)">
+                        <div v-if="mqttConfig.broker" style="font-size: 11px; color: #605e5c; margin-bottom: 6px;">
+                            <div><strong>Broker:</strong> {{mqttConfig.broker}}</div>
+                            <div><strong>Client ID:</strong> {{mqttConfig.clientId}}</div>
+                            <div><strong>Topic:</strong> {{mqttConfig.topic}}</div>
                         </div>
-
-                        <input type="password" v-model="mqttConfig.password" class="mqtt-input"
-                            placeholder="Password (optional)">
-                        <input type="text" v-model="mqttConfig.topic" class="mqtt-input"
-                            placeholder="Topic (wiliot/chips)"> -->
                         <button @click="toggleMqttConnection" :class="mqttStatus.connected ? 'clear-btn' : ''">
                             {{mqttStatus.connected ? '🔌 Disconnect' : '🔗 Connect'}}
+                        </button>
+                        <button v-if="mqttStatus.connected" @click="testMqttPublish"
+                            style="margin-left: 8px; padding: 4px 8px; font-size: 11px;">
+                            📤 Test MQTT
                         </button>
                     </div>
 
@@ -522,11 +520,11 @@
                         config: {}
                     },
                     mqttConfig: {
-                        broker: '',
+                        broker: 'ws://broker.hivemq.com:8000/mqtt',
                         username: '',
                         password: '',
                         clientId: '',
-                        topic: ''
+                        topic: 'wiliot/chips'
                     },
                     mqttStatus: {
                         connected: false,
@@ -702,8 +700,15 @@
                                 this.message = `MQTT disconnect failed: ${result.error}`;
                             }
                         } else {
-                            debugger
-                            const result = await window.electronAPI.mqttConnect(this.mqttConfig);
+                            // Create plain object to avoid Vue.js reactivity cloning issues
+                            const config = {
+                                broker: this.mqttConfig.broker,
+                                username: this.mqttConfig.username,
+                                password: this.mqttConfig.password,
+                                clientId: this.mqttConfig.clientId,
+                                topic: this.mqttConfig.topic
+                            };
+                            const result = await window.electronAPI.mqttConnect(config);
                             if (result.success) {
                                 this.message = `MQTT connected to ${result.broker}`;
                             } else {
@@ -730,6 +735,41 @@
                         console.error('Error getting MQTT status:', error);
                     }
                 },
+                async testMqttPublish() {
+                    try {
+                        const testData = {
+                            chipId: 'TEST' + Math.random().toString(16).substr(2, 8).toUpperCase(),
+                            counter: Math.floor(Math.random() * 10) + 1,
+                            sequenceNumber: Math.floor(Math.random() * 100) + 1,
+                            rawData: 'Manual test from UI'
+                        };
+
+                        const result = await window.electronAPI.testMqttPublish(testData);
+                        if (result.success) {
+                            this.message = `Test message published: ${testData.chipId}`;
+                            console.log('Test MQTT message sent:', result.message);
+                        } else {
+                            this.message = `Test publish failed: ${result.error}`;
+                        }
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    } catch (error) {
+                        console.error('Error testing MQTT publish:', error);
+                        this.message = 'MQTT test error';
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 5)
+                    }
+                },
+                async updateMqttConfig() {
+                    try {
+                        const config = await window.electronAPI.getMqttConfig();
+                        this.mqttConfig = config;
+                    } catch (error) {
+                        console.error('Error getting MQTT config:', error);
+                    }
+                },
                 async publishToMqtt(data) {
                     if (this.mqttStatus.connected) {
                         try {
@@ -747,6 +787,7 @@
                 // Update gateway status on startup
                 this.updateGatewayStatus();
                 this.updateMqttStatus();
+                this.updateMqttConfig();
 
                 // Update status every 5 seconds
                 setInterval(() => {

@@ -200,14 +200,16 @@ app.whenReady().then(() => {
             const options = {
                 clientId: mqttConfig.clientId,
                 clean: true,
-                connectTimeout: 4000,
-                reconnectPeriod: 1000,
+                connectTimeout: 10000, // Increased timeout to 10 seconds
+                reconnectPeriod: 2000, // Increased reconnect period
             };
 
             if (mqttConfig.username) {
                 options.username = mqttConfig.username;
                 options.password = mqttConfig.password;
             }
+
+            console.log('Connecting to MQTT broker:', mqttConfig.broker, 'with options:', options);
 
             mqttClient = mqtt.connect(mqttConfig.broker, options);
 
@@ -216,15 +218,24 @@ app.whenReady().then(() => {
                 mqttClient.on('connect', () => {
                     mqttConnected = true;
                     console.log('📡 MQTT Connected to', mqttConfig.broker);
+
+                    // Auto-subscribe to your own topic to see published messages
+                    mqttClient.subscribe(mqttConfig.topic);
+                    console.log('📥 Auto-subscribed to topic:', mqttConfig.topic);
+
+                    // Also subscribe to the wildcard to see all wiliot chip messages
+                    mqttClient.subscribe(mqttConfig.topic);
+                    console.log('📥 Auto-subscribed to wildcard: wiliot/chips/+');
+
                     mainWindow.webContents.send('mqtt-status', { connected: true, broker: mqttConfig.broker });
                     resolve({ success: true, broker: mqttConfig.broker });
                 });
 
                 mqttClient.on('error', (err) => {
                     mqttConnected = false;
-                    console.error('❌ MQTT Connection error:', err.message);
-                    mainWindow.webContents.send('mqtt-status', { connected: false, error: err.message });
-                    resolve({ success: false, error: err.message });
+                    console.error('❌ MQTT Connection error:', err);
+                    mainWindow.webContents.send('mqtt-status', { connected: false, error: err });
+                    resolve({ success: false, error: err });
                 });
 
                 mqttClient.on('close', () => {
@@ -234,7 +245,19 @@ app.whenReady().then(() => {
                 });
 
                 mqttClient.on('message', (topic, message) => {
-                    console.log('📥 MQTT Message received:', topic, message.toString());
+                    console.log('📥 MQTT Message received:', message.toString());
+                    // console.log('   Topic:', topic);
+                    // console.log('   Message:', message.toString());
+                    // console.log('   Timestamp:', new Date().toISOString());
+
+                    // Try to parse as JSON to show structured data
+                    try {
+                        const parsedMessage = JSON.parse(message.toString());
+                        console.log('   Parsed Data:', parsedMessage);
+                    } catch (e) {
+                        console.log('   Raw Data:', message.toString());
+                    }
+
                     mainWindow.webContents.send('mqtt-message', { topic, message: message.toString() });
                 });
             });
@@ -260,13 +283,13 @@ app.whenReady().then(() => {
         }
     });
 
-    ipcMain.handle('mqtt-publish', async (event, { topic, message, retain = false }) => {
+    ipcMain.handle('mqtt-publish', async (event, { topic = mqttConfig.topic, message, retain = false }) => {
         try {
             if (!mqttClient || !mqttClient.connected) {
                 return { success: false, error: 'MQTT not connected' };
             }
 
-            mqttClient.publish(topic || mqttConfig.topic, JSON.stringify(message), { retain });
+            mqttClient.publish(topic, JSON.stringify(message), { retain });
             console.log('📤 MQTT Published to', topic || mqttConfig.topic);
             return { success: true, topic: topic || mqttConfig.topic };
         } catch (error) {
@@ -286,6 +309,35 @@ app.whenReady().then(() => {
             return { success: true, topic };
         } catch (error) {
             console.error('❌ MQTT Subscribe error:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
+    // Test MQTT publishing
+    ipcMain.handle('test-mqtt-publish', async (event, testData) => {
+        try {
+            if (!mqttClient || !mqttClient.connected) {
+                return { success: false, error: 'MQTT not connected' };
+            }
+
+            const testMessage = {
+                timestamp: new Date().toISOString(),
+                chipId: testData?.chipId || 'TEST12345678',
+                counter: testData?.counter || 1,
+                sequenceNumber: testData?.sequenceNumber || 1,
+                type: 'test_chip',
+                gateway: {
+                    clientId: mqttConfig.clientId,
+                    port: 'COM4'
+                },
+                rawData: testData?.rawData || 'process_packet("TEST12345678")'
+            };
+
+            mqttClient.publish(mqttConfig.topic, JSON.stringify(testMessage));
+            console.log('📤 MQTT Test message published:', testMessage);
+            return { success: true, message: testMessage };
+        } catch (error) {
+            console.error('❌ MQTT Test publish error:', error);
             return { success: false, error: error.message };
         }
     });
@@ -391,11 +443,12 @@ let gatewayConfig = {
 // }
 
 let mqttConfig = {
-    broker: 'mqtt://localhost:1883',
+    broker: 'ws://broker.hivemq.com:8000/mqtt',
     username: process.env.MQTT_USERNAME,
-    password: process.env.MQTT_PASSWORD,
-    clientId: 'wiliot-gateway-' + Math.random().toString(16).substr(2, 8),
-    topic: 'wiliot/chips',
+    password: process.env.MQTT_PASSWORD, // HiveMQ public broker doesn't require authentication
+    // clientId: 'wiliot-gateway-' + Math.random().toString(16).substr(2, 8),
+    clientId: 852213717688,
+    topic: 'wiliot/chips/gateway-852213717688', // Use fixed topic with your client ID
     rejectUnauthorized: false,
 };
 
@@ -429,49 +482,84 @@ function startSerial() {
                 const line = buffer.subarray(0, newlineIndex).toString('utf8').trim();
                 buffer = buffer.subarray(newlineIndex + 1);
 
-                const match = line.match(/process_packet\("([A-Fa-f0-9]+)/);
-                if (match) {
-                    const chipId = match[1].slice(0, 12);
-                    if (!chipIds[chipId]) {
-                        chipIds[chipId] = { 'id': chipId, counter: 1, number: numberSiq++ }
-                        console.log('📥 New chip ID:', chipIds[chipId]);
-                        chipIdsSiqAray.push(chipId)
-                        mainWindow.webContents.send('serial-data', chipIds[chipId]);
+                if (mqttClient && mqttClient.connected) {
 
-                        // Publish to MQTT if connected
-                        if (mqttClient && mqttClient.connected) {
-                            const mqttMessage = {
-                                timestamp: new Date().toISOString(),
-                                chipId: chipIds[chipId].id,
-                                counter: chipIds[chipId].counter,
-                                sequenceNumber: chipIds[chipId].number,
-                                type: 'new_chip'
-                            };
-                            mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
-                        }
-
-                    } else {
-                        chipIds[chipId].counter = chipIds[chipId].counter + 1;
-                        chipIds[chipId].isNextSequential = isNextSequential(chipIdsSiqAray[chipIdsSiqAray.length - 1], chipIdsSiqAray[chipIdsSiqAray.length - 2])
-                        console.log(chipIds[chipId].isNextSequential)
-                        mainWindow.webContents.send('serial-data', chipIds[chipId]);
-
-                        // Publish to MQTT if connected
-                        if (mqttClient && mqttClient.connected) {
-                            const mqttMessage = {
-                                timestamp: new Date().toISOString(),
-                                chipId: chipIds[chipId].id,
-                                counter: chipIds[chipId].counter,
-                                sequenceNumber: chipIds[chipId].number,
-                                isSequential: chipIds[chipId].isNextSequential,
-                                type: 'chip_update'
-                            };
-                            mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
-                        }
-
-
-                    }
+                    console.log(line);
+                    const mqttMessage = {
+                        timestamp: new Date().toISOString(),
+                        // chipId: chipIds[chipId].id,
+                        // counter: chipIds[chipId].counter,
+                        // sequenceNumber: chipIds[chipId].number,
+                        // data: buffer,
+                        // type: 'new_chip',
+                        gateway: {
+                            clientId: mqttConfig.clientId,
+                            port: 'COM4'
+                        },
+                        rawData: line // Include original data line
+                    };
+                    mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
+                    // console.log('📤 MQTT Published new chip:', chipIds[chipId].id, 'to topic:', mqttConfig.topic);
                 }
+
+
+                // const match = line.match(/process_packet\("([A-Fa-f0-9]+)/);
+                // if (match) {
+                //     const chipId = match[1].slice(0, 12);
+                //     if (!chipIds[chipId]) {
+                //         chipIds[chipId] = { 'id': chipId, counter: 1, number: numberSiq++ }
+                //         console.log('📥 New chip ID:', chipIds[chipId]);
+                //         chipIdsSiqAray.push(chipId)
+                //         mainWindow.webContents.send('serial-data', chipIds[chipId]);
+
+                //         // Publish to MQTT if connected
+                //         if (mqttClient && mqttClient.connected) {
+                //             const mqttMessage = {
+                //                 timestamp: new Date().toISOString(),
+                //                 chipId: chipIds[chipId].id,
+                //                 counter: chipIds[chipId].counter,
+                //                 sequenceNumber: chipIds[chipId].number,
+                //                 type: 'new_chip',
+                //                 gateway: {
+                //                     clientId: mqttConfig.clientId,
+                //                     port: 'COM4'
+                //                 },
+                //                 rawData: line // Include original data line
+                //             };
+                //             mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
+                //             // console.log('📤 MQTT Published new chip:', chipIds[chipId].id, 'to topic:', mqttConfig.topic);
+                //         }
+
+                //     } else {
+                //         chipIds[chipId].counter = chipIds[chipId].counter + 1;
+                //         chipIds[chipId].isNextSequential = isNextSequential(chipIdsSiqAray[chipIdsSiqAray.length - 1], chipIdsSiqAray[chipIdsSiqAray.length - 2])
+                //         console.log(chipIds[chipId].isNextSequential)
+                //         mainWindow.webContents.send('serial-data', chipIds[chipId]);
+
+                //         // Publish to MQTT if connected
+                //         if (mqttClient && mqttClient.connected) {
+                //             const mqttMessage = {
+                //                 timestamp: new Date().toISOString(),
+                //                 chipId: chipIds[chipId].id,
+                //                 counter: chipIds[chipId].counter,
+                //                 sequenceNumber: chipIds[chipId].number,
+                //                 isSequential: chipIds[chipId].isNextSequential,
+                //                 type: 'chip_update',
+                //                 gateway: {
+                //                     clientId: mqttConfig.clientId,
+                //                     port: 'COM4'
+                //                 },
+                //                 rawData: line // Include original data line
+                //             };
+
+                //             if (mqttClient.connected) {
+                //                 // console.log('📤 MQTT Published chip update:', chipIds[chipId].id, 'count:', chipIds[chipId].counter, 'to topic:', mqttConfig.topic);
+                //                 mqttClient.publish(mqttConfig.topic, JSON.stringify(mqttMessage));
+                //             }
+                //         }
+
+                // }
+                // }
             }
         });
 

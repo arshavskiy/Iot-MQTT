@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     mqttDisconnect: () => ipcRenderer.invoke('mqtt-disconnect'),
     mqttPublish: (data) => ipcRenderer.invoke('mqtt-publish', data),
     mqttSubscribe: (topic) => ipcRenderer.invoke('mqtt-subscribe', topic),
+    testMqttPublish: (testData) => ipcRenderer.invoke('test-mqtt-publish', testData),
     getMqttStatus: () => ipcRenderer.invoke('get-mqtt-status'),
     getMqttConfig: () => ipcRenderer.invoke('get-mqtt-config'),
     onMqttStatus: (callback) => ipcRenderer.on('mqtt-status', (_, data) => callback(data)),
