@@ -18,14 +18,18 @@
 <body>
     <div id="app">
         <main>
-            <div style="display: flex; font-weight: 600; padding: 2px; font-size: 10px;">
-                <div style="width: 100px; text-align: center;">ID</div>
-                <div style="width: 80px;">Packages</div>
-                <div style="width: 100px;">Sequence</div>
-                <div>Slot</div>
-            </div>
+
             <div class="container">
+
                 <div style="display: flex; flex-direction: column; gap: 4px; width: calc(100% - 10px);">
+                    <div
+                        style="display: flex; justify-content: space-around; font-weight: 600; padding: 2px; font-size: 10px;">
+                        <div>ID</div>
+                        <div>Packages</div>
+                        <div>Sequence</div>
+                        <div>Slot</div>
+                    </div>
+
                     <section class="table">
                         <div v-for="c in chipsList" :key="c.id">
                             <div class="row">
@@ -59,28 +63,42 @@
 
                     <div class="config-section">
                         <h3>Data</h3>
+                        <div class="config-row">
+                            <span class="config-label">Target Count:</span>
+                            <input type="number" v-model="targetCount" class="config-input" min="1" max="100"
+                                placeholder="10">
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">Current:</span>
+                            <span style="font-weight: 600; color: #0078d4;">{{chipsList.length}}/{{targetCount ||
+                                0}}</span>
+                        </div>
                         <div style="display: flex; flex-wrap: wrap; gap: 2px;">
                             <button @click="save">💾 Save</button>
                             <button @click="clear" class="clear-btn">🗑️ Clear</button>
                             <button @click="clearMessages" class="clear-btn">🗑️ Msgs</button>
+
                         </div>
                     </div>
 
                     <!-- Serial Connection -->
                     <div class="config-section connect-section">
-                        <h3>Serial Connection</h3>
+                        <!-- <h3>Serial Connection</h3> -->
                         <div class="config-row">
-                            <span class="config-label">Port Status:</span>
-                            <span>
-                                <span style="font-size: 8px;"
-                                    :class="['status-indicator', gatewayStatus.portConnected ? 'status-running' : 'status-disconnected']"></span>
-                                {{gatewayStatus.portConnected ? 'Connected' : 'Disconnected'}}
-                            </span>
+                            <!-- <span class="config-label">Port Status:</span> -->
+
                         </div>
                         <div class="config-row">
-                            <span class="config-label">COM Port:</span>
+                            <span class="config-label">COM Port:
+
+                            </span>
+
                             <input type="text" v-model="serialPort" class="config-input" placeholder="COM4"
                                 :disabled="gatewayStatus.portConnected">
+                            <span>
+                                <span class="blink" style="width: 12px; height: 12px;"
+                                    :class="['status-indicator', gatewayStatus.portConnected ? 'status-running' : 'status-disconnected']"></span>
+                            </span>
                         </div>
                         <div style="display: flex; gap: 2px;">
                             <button @click="connectSerial" :disabled="gatewayStatus.portConnected">
@@ -216,6 +234,8 @@
                     chipsList: [],
                     commandText: '',
                     serialPort: 'COM4', // Default COM port
+                    lengthReached: false,
+                    targetCount: 6, // Default target count
                     config: {
                         energyPattern: 51,
                         timingProfileOn: 5,
@@ -265,6 +285,42 @@
                 clearMessages() {
                     this.messages = [];
                 },
+                playNotificationSound() {
+                    // Create audio context and play notification sound at maximum volume
+                    try {
+                        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+
+                        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                        oscillator.frequency.setValueAtTime(1200, audioContext.currentTime + 0.1);
+                        oscillator.frequency.setValueAtTime(800, audioContext.currentTime + 0.2);
+
+                        // Maximum volume (1.0 instead of 0.3)
+                        gainNode.gain.setValueAtTime(1.0, audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+
+                        oscillator.start(audioContext.currentTime);
+                        oscillator.stop(audioContext.currentTime + 0.4);
+                    } catch (error) {
+                        console.log('Audio notification not available:', error);
+                    }
+                },
+                checkTargetReached() {
+                    const currentCount = this.chipsList.length;
+                    const target = parseInt(this.targetCount) || 0;
+
+                    if (target > 0 && currentCount >= target && !this.lengthReached) {
+                        this.lengthReached = true;
+                        this.playNotificationSound();
+                        this.addMessage(`🎯 Target reached! Found ${currentCount} chips`);
+                    } else if (currentCount < target && this.lengthReached) {
+                        this.lengthReached = false;
+                    }
+                },
                 async save() {
 
                     const chipIdsToPrint = this.chipsList.map(c => ({
@@ -289,9 +345,10 @@
                 },
                 clear() {
                     this.chipsList = [];
+                    this.lengthReached = false;
                     window.electronAPI.clearChipList();
                     this.addMessage('Chip list cleared');
-                    this.showDialog('Chip List Cleared', 'The chip list has been cleared.');
+                    // this.showDialog('Chip List Cleared', 'The chip list has been cleared.');
                 },
                 async showDialog(title, detail) {
                     try {
@@ -503,6 +560,17 @@
                             console.error('Error publishing to MQTT:', error);
                         }
                     }
+                }
+            },
+            watch: {
+                chipsList: {
+                    handler() {
+                        this.checkTargetReached();
+                    },
+                    deep: true
+                },
+                targetCount() {
+                    this.checkTargetReached();
                 }
             },
             mounted() {
