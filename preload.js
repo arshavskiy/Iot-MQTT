@@ -9,5 +9,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
     clearChipList: () => ipcRenderer.send('clear-chip-list'),
     saveChipList: (chipsList) => ipcRenderer.send('save-chip-list', chipsList),
     saveFile: (content) => ipcRenderer.invoke('save-file', content),
-    showMessage: (options) => ipcRenderer.invoke('show-message', options)
+    showMessage: (options) => ipcRenderer.invoke('show-message', options),
+    sendSerialCommand: (command) => ipcRenderer.invoke('send-serial-command', command),
+    configureGateway: (config) => ipcRenderer.invoke('configure-gateway', config),
+    gatewayControl: (action) => ipcRenderer.invoke('gateway-control', action),
+    resetGateway: () => ipcRenderer.invoke('reset-gateway'),
+    getGatewayStatus: () => ipcRenderer.invoke('get-gateway-status'),
+    connectSerial: () => ipcRenderer.invoke('connect-serial'),
+
+    // MQTT functions
+    mqttConnect: (config) => ipcRenderer.invoke('mqtt-connect', config),
+    mqttDisconnect: () => ipcRenderer.invoke('mqtt-disconnect'),
+    mqttPublish: (data) => ipcRenderer.invoke('mqtt-publish', data),
+    mqttSubscribe: (topic) => ipcRenderer.invoke('mqtt-subscribe', topic),
+    getMqttStatus: () => ipcRenderer.invoke('get-mqtt-status'),
+    getMqttConfig: () => ipcRenderer.invoke('get-mqtt-config'),
+    onMqttStatus: (callback) => ipcRenderer.on('mqtt-status', (_, data) => callback(data)),
+    onMqttMessage: (callback) => ipcRenderer.on('mqtt-message', (_, data) => callback(data))
 });

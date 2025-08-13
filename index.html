@@ -22,7 +22,6 @@
         }
 
         main {
-            max-width: 900px;
             margin: 0 auto;
             background: rgba(255, 255, 255, 0.9);
             backdrop-filter: blur(20px);
@@ -46,11 +45,12 @@
         }
 
         section.table {
-            flex: 1;
-            height: 400px;
+            max-height: calc(100vh - 200px);
+            width: 650px;
             background: rgba(255, 255, 255, 0.8);
             border-radius: 8px;
             overflow-y: auto;
+            overflow-x: hidden;
             border: 1px solid rgba(0, 0, 0, 0.08);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
@@ -75,6 +75,7 @@
 
         section.table div.row {
             padding: 6px 10px;
+            width: 540px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -103,7 +104,128 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
-            min-width: 200px;
+            min-width: 280px;
+        }
+
+        .config-section {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .config-section h3 {
+            margin: 0 0 8px 0;
+            color: #323130;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .config-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .config-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .config-label {
+            font-size: 12px;
+            color: #605e5c;
+            min-width: 90px;
+        }
+
+        .config-input {
+            /* width: 200px; */
+            padding: 4px 8px;
+            border: 1px solid rgba(0, 0, 0, 0.16);
+            border-radius: 3px;
+            font-size: 12px;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .config-select {
+            width: 90px;
+            padding: 4px 6px;
+            border: 1px solid rgba(0, 0, 0, 0.16);
+            border-radius: 3px;
+            font-size: 12px;
+            font-family: 'Segoe UI', sans-serif;
+            background: white;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .status-running {
+            background-color: #107c10;
+        }
+
+        .status-stopped {
+            background-color: #d13438;
+        }
+
+        .status-disconnected {
+            background-color: #a19f9d;
+        }
+
+        .command-section {
+            margin-top: 8px;
+        }
+
+        .command-input {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid rgba(0, 0, 0, 0.16);
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            margin-bottom: 6px;
+        }
+
+        .mqtt-input {
+            width: 100%;
+            padding: 4px 8px;
+            border: 1px solid rgba(0, 0, 0, 0.16);
+            border-radius: 3px;
+            font-size: 12px;
+            font-family: 'Segoe UI', sans-serif;
+            margin-bottom: 6px;
+        }
+
+        .mqtt-status {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 3px;
+            margin-bottom: 6px;
+        }
+
+        .mqtt-connected {
+            background-color: rgba(16, 124, 16, 0.1);
+            color: #107c10;
+            border: 1px solid rgba(16, 124, 16, 0.2);
+        }
+
+        .mqtt-disconnected {
+            background-color: rgba(209, 52, 56, 0.1);
+            color: #d13438;
+            border: 1px solid rgba(209, 52, 56, 0.2);
+        }
+
+        .connect-section {
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+            margin-top: 12px;
+            padding-top: 12px;
         }
 
         button {
@@ -142,7 +264,7 @@
         }
 
         input[type="text"] {
-            width: 80px;
+            /* width: 80px; */
             padding: 2px 10px;
             border: 1px solid rgba(0, 0, 0, 0.16);
             border-radius: 4px;
@@ -214,9 +336,14 @@
 <body>
     <div id="app">
         <main>
-            <h1>{{title}}</h1>
+            <div style="display: flex; justify-content: space-between;">
+                <h1>{{title}}</h1>
+                <div class="message">{{message}}</div>
+            </div>
+
+
             <div style="display: flex; font-weight: 600; padding: 5px;">
-                <div style="width: 140px; text-align: center;">ID</div>
+                <div style="width: 120px; text-align: center;">ID</div>
                 <div style="width: 150px;">Packages </div>
                 <div style="width: 200px;">Sequence</div>
                 <div>Slot</div>
@@ -238,9 +365,124 @@
                     </div>
                 </section>
                 <section class="controls">
-                    <button @click="save">💾 Save File</button>
-                    <button @click="clear" class="clear-btn">🗑️ Clear List</button>
-                    <div class="message">{{message}}</div>
+
+
+                    <!-- Serial Connection -->
+                    <div class="config-section connect-section">
+                        <h3>Serial Connection</h3>
+                        <div class="config-row">
+                            <span class="config-label">Port Status:</span>
+                            <span>
+                                <span
+                                    :class="['status-indicator', gatewayStatus.portConnected ? 'status-running' : 'status-disconnected']"></span>
+                                {{gatewayStatus.portConnected ? 'Connected' : 'Disconnected'}}
+                            </span>
+                        </div>
+                        <button @click="connectSerial" :disabled="gatewayStatus.portConnected">
+                            {{gatewayStatus.portConnected ? '✅ Connected' : '🔗 Connect Serial'}}
+                        </button>
+                    </div>
+
+                    <!-- MQTT Connection -->
+                    <div class="config-section">
+                        <h3>MQTT Connection</h3>
+                        <div class="mqtt-status" :class="mqttStatus.connected ? 'mqtt-connected' : 'mqtt-disconnected'">
+                            {{mqttStatus.connected ? '🟢 Connected to ' + mqttStatus.broker : '🔴 Disconnected'}}
+                        </div>
+                        <!-- <div>
+                            <input type="text" v-model="mqttConfig.broker" class="mqtt-input"
+                                placeholder="mqtt://localhost:1883">
+                            <input type="text" v-model="mqttConfig.username" class="mqtt-input"
+                                placeholder="Username (optional)">
+                        </div>
+
+                        <input type="password" v-model="mqttConfig.password" class="mqtt-input"
+                            placeholder="Password (optional)">
+                        <input type="text" v-model="mqttConfig.topic" class="mqtt-input"
+                            placeholder="Topic (wiliot/chips)"> -->
+                        <button @click="toggleMqttConnection" :class="mqttStatus.connected ? 'clear-btn' : ''">
+                            {{mqttStatus.connected ? '🔌 Disconnect' : '🔗 Connect'}}
+                        </button>
+                    </div>
+
+                    <!-- Gateway Status -->
+                    <div class="config-section">
+                        <h3>Gateway Status</h3>
+                        <div class="config-row">
+                            <span class="config-label">Status:</span>
+                            <span>
+                                <span
+                                    :class="['status-indicator', gatewayStatus.running ? 'status-running' : gatewayStatus.portConnected ? 'status-stopped' : 'status-disconnected']"></span>
+                                {{gatewayStatus.running ? 'Running' : gatewayStatus.portConnected ? 'Stopped' :
+                                'Disconnected'}}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Gateway Configuration -->
+                    <div class="config-section">
+                        <h3>Configuration</h3>
+                        <div class="config-row">
+                            <span class="config-label">Energy Pattern:</span>
+                            <input type="number" v-model="config.energyPattern" class="config-input" min="1" max="31">
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">Timing ON:</span>
+                            <input type="number" v-model="config.timingProfileOn" class="config-input" min="1"
+                                max="100">
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">Timing Period:</span>
+                            <input type="number" v-model="config.timingProfilePeriod" class="config-input" min="1"
+                                max="100">
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">RX Channel:</span>
+                            <input type="number" v-model="config.receivedChannel" class="config-input" min="0" max="39">
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">Symbol:</span>
+                            <select v-model="config.symbol" class="config-select">
+                                <option>1Mhz</option>
+                                <option>2Mhz</option>
+                                <option>2Mhz NRF</option>
+                            </select>
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">Output Power:</span>
+                            <input type="number" v-model="config.outputPower" class="config-input" min="-40" max="20">
+                        </div>
+                        <div class="config-row">
+                            <span class="config-label">RSSI Threshold:</span>
+                            <input type="number" v-model="config.rssiThreshold" class="config-input" min="-100" max="0">
+                        </div>
+                    </div>
+
+                    <!-- Gateway Controls -->
+                    <div class="config-section">
+                        <h3>Controls</h3>
+                        <button @click="configureGateway">🔧 Configure</button>
+                        <button @click="toggleGateway" :class="gatewayStatus.running ? 'clear-btn' : ''">
+                            {{gatewayStatus.running ? '⏹️ Stop' : '▶️ Start'}}
+                        </button>
+                        <button @click="resetGateway" class="clear-btn">🔄 Reset</button>
+                    </div>
+
+                    <!-- Command Section -->
+                    <!-- <div class="config-section command-section">
+                        <h3>Send Command</h3>
+                        <input type="text" v-model="commandText" @keyup.enter="sendCommand" class="command-input"
+                            placeholder="Enter command...">
+                        <button @click="sendCommand">📤 Send</button>
+                    </div> -->
+
+                    <!-- File Controls -->
+                    <div class="config-section">
+                        <h3>Data</h3>
+                        <button @click="save">💾 Save File</button>
+                        <button @click="clear" class="clear-btn">🗑️ Clear List</button>
+
+                    </div>
                 </section>
             </div>
         </main>
@@ -264,6 +506,33 @@
                     message: '',
                     sequence: '',
                     chipsList: [],
+                    commandText: '',
+                    config: {
+                        energyPattern: 18,
+                        timingProfileOn: 5,
+                        timingProfilePeriod: 15,
+                        receivedChannel: 37,
+                        symbol: '1Mhz',
+                        outputPower: 20,
+                        rssiThreshold: 0
+                    },
+                    gatewayStatus: {
+                        running: false,
+                        portConnected: false,
+                        config: {}
+                    },
+                    mqttConfig: {
+                        broker: '',
+                        username: '',
+                        password: '',
+                        clientId: '',
+                        topic: ''
+                    },
+                    mqttStatus: {
+                        connected: false,
+                        broker: '',
+                        clientId: ''
+                    }
                 };
             },
             methods: {
@@ -307,9 +576,204 @@
                     } catch (error) {
                         console.error('Error showing dialog:', error);
                     }
+                },
+                async sendCommand() {
+                    if (!this.commandText.trim()) return;
+
+                    try {
+                        const result = await window.electronAPI.sendSerialCommand(this.commandText);
+                        if (result.success) {
+                            this.message = `Command sent: ${result.command}`;
+                        } else {
+                            this.message = `Error: ${result.error}`;
+                        }
+                        this.commandText = '';
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    } catch (error) {
+                        console.error('Error sending command:', error);
+                        this.message = 'Failed to send command';
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    }
+                },
+                async configureGateway() {
+                    try {
+                        const result = await window.electronAPI.configureGateway(this.config);
+                        if (result.success) {
+                            this.message = 'Gateway configured successfully';
+                            this.updateGatewayStatus();
+                        } else {
+                            this.message = `Configuration failed: ${result.error}`;
+                        }
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    } catch (error) {
+                        console.error('Error configuring gateway:', error);
+                        this.message = 'Configuration failed';
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    }
+                },
+                async toggleGateway() {
+                    const action = this.gatewayStatus.running ? 'stop' : 'start';
+                    try {
+                        const result = await window.electronAPI.gatewayControl(action);
+                        if (result.success) {
+                            this.message = `Gateway ${action}ed successfully`;
+                            this.updateGatewayStatus();
+                        } else {
+                            this.message = `Failed to ${action} gateway: ${result.error}`;
+                        }
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    } catch (error) {
+                        console.error(`Error ${action}ing gateway:`, error);
+                        this.message = `Failed to ${action} gateway`;
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    }
+                },
+                async resetGateway() {
+                    try {
+                        const result = await window.electronAPI.resetGateway();
+                        if (result.success) {
+                            this.message = 'Gateway reset successfully';
+                            this.chipsList = [];
+                            this.updateGatewayStatus();
+                        } else {
+                            this.message = `Reset failed: ${result.error}`;
+                        }
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    } catch (error) {
+                        console.error('Error resetting gateway:', error);
+                        this.message = 'Reset failed';
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    }
+                },
+                async updateGatewayStatus() {
+                    try {
+                        const status = await window.electronAPI.getGatewayStatus();
+                        this.gatewayStatus = status;
+                    } catch (error) {
+                        console.error('Error getting gateway status:', error);
+                    }
+                },
+                async connectSerial() {
+                    try {
+                        this.message = 'Connecting to serial port...';
+                        const result = await window.electronAPI.connectSerial();
+
+                        if (result.success) {
+                            this.message = result.message;
+                            this.updateGatewayStatus();
+                        } else {
+                            this.message = `Serial connection failed: ${result.error}`;
+                        }
+
+                        setTimeout(() => {
+                            this.message = '';
+                        }, 1000 * 3);
+                    } catch (error) {
+                        console.error('Error connecting serial:', error);
+                        this.message = 'Failed to connect to serial port';
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    }
+                },
+                async toggleMqttConnection() {
+                    try {
+                        if (this.mqttStatus.connected) {
+                            const result = await window.electronAPI.mqttDisconnect();
+                            if (result.success) {
+                                this.message = 'MQTT disconnected';
+                            } else {
+                                this.message = `MQTT disconnect failed: ${result.error}`;
+                            }
+                        } else {
+                            debugger
+                            const result = await window.electronAPI.mqttConnect(this.mqttConfig);
+                            if (result.success) {
+                                this.message = `MQTT connected to ${result.broker}`;
+                            } else {
+                                this.message = `MQTT connection failed: ${result.error}`;
+                            }
+                        }
+                        this.updateMqttStatus();
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 3)
+                    } catch (error) {
+                        console.error('Error toggling MQTT connection:', error);
+                        this.message = 'MQTT connection error';
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 5)
+                    }
+                },
+                async updateMqttStatus() {
+                    try {
+                        const status = await window.electronAPI.getMqttStatus();
+                        this.mqttStatus = status;
+                    } catch (error) {
+                        console.error('Error getting MQTT status:', error);
+                    }
+                },
+                async publishToMqtt(data) {
+                    if (this.mqttStatus.connected) {
+                        try {
+                            await window.electronAPI.mqttPublish({
+                                topic: this.mqttConfig.topic,
+                                message: data
+                            });
+                        } catch (error) {
+                            console.error('Error publishing to MQTT:', error);
+                        }
+                    }
                 }
             },
             mounted() {
+                // Update gateway status on startup
+                this.updateGatewayStatus();
+                this.updateMqttStatus();
+
+                // Update status every 5 seconds
+                setInterval(() => {
+                    this.updateGatewayStatus();
+                    this.updateMqttStatus();
+                }, 5000);
+
+                // Listen for MQTT status updates
+                window.electronAPI.onMqttStatus((status) => {
+                    this.mqttStatus = { ...this.mqttStatus, ...status };
+                    if (status.error) {
+                        this.message = `MQTT Error: ${status.error}`;
+                        setTimeout(() => {
+                            this.message = ''
+                        }, 1000 * 5)
+                    }
+                });
+
+                // Listen for MQTT messages
+                window.electronAPI.onMqttMessage((data) => {
+                    console.log('MQTT Message received:', data);
+                    this.message = `MQTT: ${data.topic}`;
+                    setTimeout(() => {
+                        this.message = ''
+                    }, 1000 * 2)
+                });
+
                 window.electronAPI.onSerialData((chip) => {
                     this.foundChip = this.chipsList.findIndex(c => c.id === chip.id)
                     if (this.foundChip === -1) {
@@ -317,9 +781,7 @@
                     } else {
                         this.chipsList[this.foundChip].counter = chip.counter;
                     }
-
                 });
-
             }
         }).mount('#app');
     </script>
