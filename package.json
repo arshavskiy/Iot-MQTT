@@ -25,6 +25,7 @@
     "electron-builder": "^24.0.0"
   },
   "dependencies": {
+    "dotenv": "^17.2.1",
     "mqtt": "^5.14.0",
     "noble": "^1.9.1",
     "serialport": "^11.0.0"
