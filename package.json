@@ -25,9 +25,19 @@
     "electron-builder": "^24.0.0"
   },
   "dependencies": {
+    "@vicons/ionicons5": "^0.13.0",
+    "cors": "^2.8.5",
     "dotenv": "^17.2.1",
+    "express": "^5.1.0",
+    "garmin-connect": "^1.6.2",
+    "mongoose": "^8.18.0",
     "mqtt": "^5.14.0",
+    "naive-ui": "^2.42.0",
     "noble": "^1.9.1",
-    "serialport": "^11.0.0"
+    "node-cron": "^4.2.1",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "serialport": "^11.0.0",
+    "socket.io": "^4.8.1"
   }
 }

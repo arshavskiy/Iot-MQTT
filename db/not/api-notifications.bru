@@ -1,0 +1,27 @@
+meta {
+  name: api/notifications
+  type: http
+  seq: 1
+}
+
+post {
+  url: http://localhost:3444/api/notifications
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "userId": "user123",
+    "type": "message3",
+    "message": "You have a new message!2"
+  }
+}
+
+settings {
+  encodeUrl: false
+}
